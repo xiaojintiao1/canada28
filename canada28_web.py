@@ -193,7 +193,7 @@ HTML = """
         <div class="card" style="padding:8px 12px;">
             <div style="display:flex;gap:8px;">
                 <div style="flex:1;font-size:12px;">
-                    <div style="text-align:center;color:#666;font-size:12px;margin-bottom:4px;">最近400期组合次数</div>
+                    <div style="text-align:center;color:#666;font-size:12px;margin-bottom:4px;">最近100期组合次数</div>
                     {% for name, num in counts.items() %}
                     <div style="display:flex;justify-content:space-between;padding:2px 0;border-bottom:1px solid #f0f0f0;">
                         <span>{{ name }}</span>
@@ -202,7 +202,7 @@ HTML = """
                     {% endfor %}
                 </div>
                 <div style="flex:1;font-size:11px;">
-                    <div style="text-align:center;color:#666;font-size:12px;margin-bottom:4px;">最近400期和值次数</div>
+                    <div style="text-align:center;color:#666;font-size:12px;margin-bottom:4px;">最近100期和值次数</div>
                     <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:2px;">
                     {% for s in range(28) %}
                     <div style="text-align:center;background:#f8f8f8;border-radius:3px;padding:2px 0;">
@@ -301,7 +301,7 @@ def get_latest():
         pass
     return None
 
-def get_history(limit=400):
+def get_history(limit=100):
     items = []
     before = None
     while len(items) < limit:
@@ -399,8 +399,8 @@ def update_loop():
                 cache["history"] = cache["history"][:500]
             save_history(cache["history"])
 
-        # 计算当前建议（最近400期）
-        history_data = get_history(400)
+        # 计算当前建议（最近100期）
+        history_data = get_history(100)
         kill, counts, sums = decide_kill(history_data)
         bets = get_bets(kill) if kill else []
 
