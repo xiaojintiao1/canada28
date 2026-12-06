@@ -15,7 +15,7 @@ import os
 
 app = Flask(__name__)
 
-API_BASE = "https://pc28.world/api/v1"
+API_BASE = "https://pc28.help"
 HEADERS = {"User-Agent": "Canada28-Web/1.0"}
 BET_AMOUNT = 100
 HISTORY_FILE = "history.json"
@@ -295,35 +295,57 @@ HTML = """
 
 def get_latest():
     try:
-        r = requests.get(f"{API_BASE}/draws/latest", headers=HEADERS, timeout=10)
+        r = requests.get(f"{API_BASE}/api/kj.json?nbr=1", headers=HEADERS, timeout=10)
         data = r.json()
-        if data.get("ok"):
-            return data["data"]
-    except:
-        pass
+        if data.get("data") and len(data["data"]) > 0:
+            item = data["data"][0]
+            # 解析号码 "9+5+2" -> n1, n2, n3, sum
+            nums = item["number"].split("+")
+            n1, n2, n3 = int(nums[0]), int(nums[1]), int(nums[2])
+            s = int(item["num"])
+            combo = item["combination"]
+            # 解析倒计时 "01:39" -> seconds
+            cd = data.get("countdown", "00:00")
+            try:
+                parts = cd.split(":")
+                seconds = int(parts[0]) * 60 + int(parts[1])
+            except:
+                seconds = 210
+            return {
+                "draw": {
+                    "nbr": item["nbr"],
+                    "n1": n1, "n2": n2, "n3": n3,
+                    "sum": s,
+                    "combo": combo,
+                    "big": s >= 14,
+                    "odd": s % 2 == 1
+                },
+                "countdown": {"seconds": seconds}
+            }
+    except Exception as e:
+        print(f"get_latest error: {e}")
     return None
 
 def get_history(limit=100):
-    items = []
-    before = None
-    while len(items) < limit:
-        try:
-            url = f"{API_BASE}/draws?limit=200"
-            if before:
-                url += f"&before={before}"
-            r = requests.get(url, headers=HEADERS, timeout=10)
-            data = r.json()
-            if data.get("ok") and data["data"].get("items"):
-                batch = data["data"]["items"]
-                items.extend(batch)
-                if len(batch) < 200:
-                    break
-                before = batch[-1].get("nbr")
-            else:
-                break
-        except:
-            break
-    return items[:limit]
+    try:
+        r = requests.get(f"{API_BASE}/api/kj.json?nbr={min(limit, 100)}", headers=HEADERS, timeout=15)
+        data = r.json()
+        if data.get("data"):
+            items = []
+            for item in data["data"]:
+                nums = item["number"].split("+")
+                n1, n2, n3 = int(nums[0]), int(nums[1]), int(nums[2])
+                s = int(item["num"])
+                items.append({
+                    "nbr": item["nbr"],
+                    "combo": item["combination"],
+                    "sum": s,
+                    "n1": n1, "n2": n2, "n3": n3
+                })
+            return items
+    except Exception as e:
+        print(f"get_history error: {e}")
+    return []
 
 def decide_kill(history):
     combos = [item.get("combo", "") for item in history if item.get("combo")]
